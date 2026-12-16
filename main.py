@@ -29,9 +29,9 @@ class Pannello(discord.ui.View):
         await interaction.response.send_message("✅ Entrato in servizio!", ephemeral=True)
     @discord.ui.button(label="🔴 USCITA", style=discord.ButtonStyle.red, custom_id="uscita")
     async def uscita(self, interaction: discord.Interaction, button: discord.ui.Button):
-    cur.execute("SELECT inizio, totale FROM servizio WHERE user_id=?", (interaction.user.id,))
-    r = cur.fetchone()
-    if not r or not r[0]:
+        cur.execute("SELECT inizio, totale FROM servizio WHERE user_id=?", (interaction.user.id,))
+        r = cur.fetchone()
+        if not r or not r[0]:
         await interaction.response.send_message("Non sei in servizio!", ephemeral=True)
         return
     minuti_sessione = int((time.time() - r[0]) / 60)
