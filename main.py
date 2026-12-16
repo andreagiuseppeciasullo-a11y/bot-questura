@@ -25,17 +25,23 @@ class Pannello(discord.ui.View):
         r = cur.fetchone()
         if r and r[0]:
             await interaction.response.send_message("Sei già in servizio!", ephemeral=True); return
-        cur.execute("INSERT OR REPLACE INTO servizio (user_id, inizio) VALUES (?, ?)", (interaction.user.id, time.time())); db.commit()
+        cur.execute("INSERT INTO servizio (user_id, inizio, totale) VALUES (?,?,0) ON CONFLICT(user_id) DO UPDATE SET inizio=excluded.inizio", (interaction.user.id, time.time())
         await interaction.response.send_message("✅ Entrato in servizio!", ephemeral=True)
     @discord.ui.button(label="🔴 USCITA", style=discord.ButtonStyle.red, custom_id="uscita")
     async def uscita(self, interaction: discord.Interaction, button: discord.ui.Button):
         cur.execute("SELECT inizio, totale FROM servizio WHERE user_id=?", (interaction.user.id,))
         r = cur.fetchone()
         if not r or not r[0]:
-            await interaction.response.send_message("Non sei in servizio!", ephemeral=True); return
+            minuti_sessione = int((time.time() - r[0]) / 60)
+ore_s = minuti_sessione // 60
+min_s = minuti_sessione % 60
+tot_min = int(r[1] * 60) + minuti_sessione
+ore_t = tot_min // 60
+min_t = tot_min % 60
+await interaction.response.send_message(f"Uscita! Hai fatto {ore_s} ore e {min_s} minuti. Totale: {ore_t} ore e {min_t} minuti", ephemeral=True)
         ore = (time.time() - r[0]) / 3600
         cur.execute("UPDATE servizio SET inizio=NULL, totale=? WHERE user_id=?", (r[1] + ore, interaction.user.id)); db.commit()
-        await interaction.response.send_message(f"✅ Uscita! Hai fatto {ore:.2f} ore.", ephemeral=True)
+        
 @bot.event
 async def on_ready():
     bot.add_view(Pannello())
@@ -43,6 +49,8 @@ async def on_ready():
     print(f"Bot online come {bot.user}")
 @bot.tree.command(name="pannello-servizio", description="Manda il pannello")
 async def pannello(interaction: discord.Interaction):
+    cur.execute("DELETE FROM servizio")
+    db.commit()
     e = discord.Embed(title="📋 PANNELLO SERVIZIO QUESTURA", description="Timbra entrata e uscita.", color=0x0000ff)
     await interaction.channel.send(embed=e, view=Pannello())
     await interaction.response.send_message("Pannello inviato!", ephemeral=True)
