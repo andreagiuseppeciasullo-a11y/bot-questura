@@ -1,6 +1,5 @@
 import discord
 import os
-import requests
 from discord.ext import commands
 from discord import app_commands
 import sqlite3, time
