@@ -25,7 +25,7 @@ class Pannello(discord.ui.View):
         r = cur.fetchone()
         if r and r[0]:
             await interaction.response.send_message("Sei già in servizio!", ephemeral=True); return
-        cur.execute("INSERT INTO servizio (user_id, inizio, totale) VALUES (?,?,0) ON CONFLICT(user_id) DO UPDATE SET inizio=excluded.inizio", (interaction.user.id, time.time())
+        cur.execute("INSERT INTO servizio (user_id, inizio, totale) VALUES (?,?,0) ON CONFLICT(user_id) DO UPDATE SET inizio=excluded.inizio", (interaction.user.id, time.time()))
         await interaction.response.send_message("✅ Entrato in servizio!", ephemeral=True)
     @discord.ui.button(label="🔴 USCITA", style=discord.ButtonStyle.red, custom_id="uscita")
     async def uscita(self, interaction: discord.Interaction, button: discord.ui.Button):
