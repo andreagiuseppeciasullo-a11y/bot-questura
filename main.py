@@ -202,3 +202,4 @@ async def revoca_multa(interaction: discord.Interaction, roblox: str):
     await interaction.response.send_message(f"✅ Multa revocata a {utente['name']}: {tolto}")
 
 bot.run(TOKEN)
+# fix foto
