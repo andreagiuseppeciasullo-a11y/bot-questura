@@ -93,4 +93,106 @@ async def classifica(interaction: discord.Interaction):
 async def forza(interaction: discord.Interaction, utente: discord.Member):
     cur.execute("UPDATE servizio SET inizio=NULL WHERE user_id=?", (utente.id,)); db.commit()
     await interaction.response.send_message(f"⛔ Servizio di {utente.mention} chiuso a forza. Ore di questo turno NON contate.")
+# ================= ARRESTI E MULTE =================
+import aiohttp
+
+async def trova_roblox(nome):
+    async with aiohttp.ClientSession() as session:
+        async with session.post("https://users.roblox.com/v1/usernames/users", json={"usernames": [nome], "excludeBannedUsers": True}) as r:
+            data = await r.json()
+            if not data.get("data"):
+                return None
+            return data["data"][0]
+
+arresti_db = {}
+multe_db = {}
+
+class ModuloArresto(discord.ui.Modal, title="🚨 NUOVO ARRESTO"):
+    roblox = discord.ui.TextInput(label="Nome Roblox", placeholder="Es: Marco123")
+    reati = discord.ui.TextInput(label="Reati commessi", placeholder="Es: Rapina, Fuga, Porto d'armi", style=discord.TextStyle.paragraph)
+    motivo = discord.ui.TextInput(label="Dettagli / Note", placeholder="Es: Arrestato dopo inseguimento")
+    durata = discord.ui.TextInput(label="Durata in minuti", placeholder="Es: 30")
+    async def on_submit(self, interaction: discord.Interaction):
+        utente = await trova_roblox(str(self.roblox))
+        if not utente:
+            await interaction.response.send_message(f"❌ Utente Roblox `{self.roblox}` non trovato!", ephemeral=True)
+            return
+        nome = utente["name"]; uid = utente["id"]
+        if nome not in arresti_db: arresti_db[nome] = []
+        arresti_db[nome].append(f"Reati: {self.reati} | {self.durata} min")
+        lista_reati = "".join([f"• {r.strip()}\n" for r in str(self.reati).split(",")])
+        embed = discord.Embed(title="🚨 ARRESTO EFFETTUATO", color=0xFF0000)
+        embed.add_field(name="👤 Cittadino", value=f"{nome}\nID Roblox: {uid}", inline=False)
+        embed.add_field(name="👮 Agente", value=interaction.user.mention, inline=False)
+        embed.add_field(name="⚖️ REATI COMMESSI", value=lista_reati, inline=False)
+        embed.add_field(name="📝 Dettagli", value=str(self.motivo), inline=False)
+        embed.add_field(name="⏰ Durata", value=f"{self.durata} minuti", inline=False)
+        await interaction.response.send_message(embed=embed)
+
+class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
+    roblox = discord.ui.TextInput(label="Nome Roblox", placeholder="Es: Marco123")
+    motivo = discord.ui.TextInput(label="Motivo multa", placeholder="Es: Eccesso di velocità")
+    importo = discord.ui.TextInput(label="Importo", placeholder="Es: 500€")
+    async def on_submit(self, interaction: discord.Interaction):
+        utente = await trova_roblox(str(self.roblox))
+        if not utente:
+            await interaction.response.send_message(f"❌ Utente Roblox `{self.roblox}` non trovato!", ephemeral=True)
+            return
+        nome = utente["name"]; uid = utente["id"]
+        if nome not in multe_db: multe_db[nome] = []
+        multe_db[nome].append(f"{self.motivo} - {self.importo}")
+        embed = discord.Embed(title="💸 MULTA EFFETTUATA", color=0xFFA500)
+        embed.add_field(name="👤 Cittadino", value=f"{nome}\nID Roblox: {uid}", inline=False)
+        embed.add_field(name="👮 Agente", value=interaction.user.mention, inline=False)
+        embed.add_field(name="📝 Motivo", value=str(self.motivo), inline=False)
+        embed.add_field(name="💰 Importo", value=str(self.importo), inline=False)
+        await interaction.response.send_message(embed=embed)
+
+class PannelloArrestiView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+    @discord.ui.button(label="🚨 ARRESTO", style=discord.ButtonStyle.red)
+    async def arresto(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(ModuloArresto())
+    @discord.ui.button(label="💸 MULTA", style=discord.ButtonStyle.green)
+    async def multa(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(ModuloMulta())
+
+@bot.tree.command(name="pannello-arresti", description="Manda il pannello arresti e multe")
+async def pannello_arresti(interaction: discord.Interaction):
+    embed = discord.Embed(title="🚔 PANNELLO ARRESTI E MULTE - POLIZIA DI STATO", description="Clicca un bottone per aprire la pratica.\nBasta inserire la @Roblox, il bot trova il profilo da solo.", color=0x0000FF)
+    await interaction.response.send_message(embed=embed, view=PannelloArrestiView())
+
+@bot.tree.command(name="storico", description="Vedi arresti e multe di un cittadino")
+async def storico(interaction: discord.Interaction, roblox: str):
+    utente = await trova_roblox(roblox)
+    if not utente:
+        await interaction.response.send_message(f"❌ Utente `{roblox}` non trovato!", ephemeral=True)
+        return
+    nome = utente["name"]
+    lista_a = "\n".join(arresti_db.get(nome, ["Nessun arresto"]))
+    lista_m = "\n".join(multe_db.get(nome, ["Nessuna multa"]))
+    embed = discord.Embed(title=f"📋 STORICO - {nome}", color=0x0000FF)
+    embed.add_field(name="🚨 Arresti", value=lista_a, inline=False)
+    embed.add_field(name="💸 Multe", value=lista_m, inline=False)
+    await interaction.response.send_message(embed=embed)
+
+@bot.tree.command(name="revoca-arresto", description="Togli l'ultimo arresto")
+async def revoca_arresto(interaction: discord.Interaction, roblox: str):
+    utente = await trova_roblox(roblox)
+    if not utente or not arresti_db.get(utente["name"]):
+        await interaction.response.send_message("❌ Nessun arresto da revocare", ephemeral=True)
+        return
+    tolto = arresti_db[utente["name"]].pop()
+    await interaction.response.send_message(f"✅ Arresto revocato a {utente['name']}: {tolto}")
+
+@bot.tree.command(name="revoca-multa", description="Togli l'ultima multa")
+async def revoca_multa(interaction: discord.Interaction, roblox: str):
+    utente = await trova_roblox(roblox)
+    if not utente or not multe_db.get(utente["name"]):
+        await interaction.response.send_message("❌ Nessuna multa da revocare", ephemeral=True)
+        return
+    tolto = multe_db[utente["name"]].pop()
+    await interaction.response.send_message(f"✅ Multa revocata a {utente['name']}: {tolto}")
+
 bot.run(TOKEN)
