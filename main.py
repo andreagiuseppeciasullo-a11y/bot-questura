@@ -32,8 +32,8 @@ class Pannello(discord.ui.View):
         cur.execute("SELECT inizio, totale FROM servizio WHERE user_id=?", (interaction.user.id,))
         r = cur.fetchone()
         if not r or not r[0]:
-        await interaction.response.send_message("Non sei in servizio!", ephemeral=True)
-        return
+            await interaction.response.send_message("Non sei in servizio!", ephemeral=True)
+            return
     minuti_sessione = int((time.time() - r[0]) / 60)
     ore_s = minuti_sessione // 60
     min_s = minuti_sessione % 60
