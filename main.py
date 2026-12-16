@@ -127,6 +127,7 @@ class ModuloArresto(discord.ui.Modal, title="🚨 NUOVO ARRESTO"):
         embed.add_field(name="⚖️ REATI COMMESSI", value=lista_reati, inline=False)
         embed.add_field(name="📝 Dettagli", value=str(self.motivo), inline=False)
         embed.add_field(name="⏰ Durata", value=f"{self.durata} minuti", inline=False)
+        embed.set_thumbnail(url=f"https://www.roblox.com/headshot-thumbnail/image?userId={uid}&width=150&height=150&format=png")
         await interaction.response.send_message(embed=embed)
 
 class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
@@ -146,6 +147,7 @@ class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
         embed.add_field(name="👮 Agente", value=interaction.user.mention, inline=False)
         embed.add_field(name="📝 Motivo", value=str(self.motivo), inline=False)
         embed.add_field(name="💰 Importo", value=str(self.importo), inline=False)
+        embed.set_thumbnail(url=f"https://www.roblox.com/headshot-thumbnail/image?userId={uid}&width=150&height=150&format=png")
         await interaction.response.send_message(embed=embed)
 
 class PannelloArrestiView(discord.ui.View):
