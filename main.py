@@ -34,16 +34,16 @@ class Pannello(discord.ui.View):
         if not r or not r[0]:
             await interaction.response.send_message("Non sei in servizio!", ephemeral=True)
             return
-    minuti_sessione = int((time.time() - r[0]) / 60)
-    ore_s = minuti_sessione // 60
-    min_s = minuti_sessione % 60
-    tot_min = int(r[1] * 60) + minuti_sessione
-    ore_t = tot_min // 60
-    min_t = tot_min % 60
-    await interaction.response.send_message(f"Uscita! Hai fatto {ore_s} ore e {min_s} minuti. Totale: {ore_t} ore e {min_t} minuti", ephemeral=True)
-    ore = minuti_sessione / 60
-    cur.execute("UPDATE servizio SET inizio=NULL, totale=? WHERE user_id=?", (r[1] + ore, interaction.user.id))
-    db.commit()
+        minuti_sessione = int((time.time() - r[0]) / 60)
+        ore_s = minuti_sessione // 60
+        min_s = minuti_sessione % 60
+        tot_min = int(r[1] * 60) + minuti_sessione
+        ore_t = tot_min // 60
+        min_t = tot_min % 60
+        await interaction.response.send_message(f"Uscita! Hai fatto {ore_s} ore e {min_s} minuti. Totale: {ore_t} ore e {min_t} minuti", ephemeral=True)
+        ore = minuti_sessione / 60
+        cur.execute("UPDATE servizio SET inizio=NULL, totale=? WHERE user_id=?", (r[1] + ore, interaction.user.id))
+        db.commit()
         
 @bot.event
 async def on_ready():
