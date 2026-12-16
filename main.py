@@ -127,7 +127,12 @@ class ModuloArresto(discord.ui.Modal, title="🚨 NUOVO ARRESTO"):
         embed.add_field(name="⚖️ REATI COMMESSI", value=lista_reati, inline=False)
         embed.add_field(name="📝 Dettagli", value=str(self.motivo), inline=False)
         embed.add_field(name="⏰ Durata", value=f"{self.durata} minuti", inline=False)
-        embed.set_thumbnail(url=f"https://www.roblox.com/headshot-thumbnail/image?userId={uid}&width=150&height=150&format=png")
+                try:
+            r_thumb = requests.get(f"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={uid}&size=150x150&format=Png&isCircular=false", timeout=5)
+            thumb_url = r_thumb.json()["data"][0]["imageUrl"]
+            embed.set_thumbnail(url=thumb_url)
+        except:
+            pass
         await interaction.response.send_message(embed=embed)
 
 class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
@@ -147,7 +152,12 @@ class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
         embed.add_field(name="👮 Agente", value=interaction.user.mention, inline=False)
         embed.add_field(name="📝 Motivo", value=str(self.motivo), inline=False)
         embed.add_field(name="💰 Importo", value=str(self.importo), inline=False)
-        embed.set_thumbnail(url=f"https://www.roblox.com/headshot-thumbnail/image?userId={uid}&width=150&height=150&format=png")
+                try:
+            r_thumb = requests.get(f"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={uid}&size=150x150&format=Png&isCircular=false", timeout=5)
+            thumb_url = r_thumb.json()["data"][0]["imageUrl"]
+            embed.set_thumbnail(url=thumb_url)
+        except:
+            pass
         await interaction.response.send_message(embed=embed)
 
 class PannelloArrestiView(discord.ui.View):
