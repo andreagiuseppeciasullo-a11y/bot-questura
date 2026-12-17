@@ -1,4 +1,5 @@
 import discord
+from discord.ext import tasks
 import os
 from discord.ext import commands
 import requests
@@ -80,7 +81,12 @@ async def on_ready():
 async def pannello(interaction: discord.Interaction):
     cur.execute("DELETE FROM servizio")
     db.commit()
-    await interaction.channel.send(embed=crea_pannello(), view=Pannello())
+    msg_inviato = await interaction.channel.send(embed=crea_pannello(), view=Pannello())
+    global pannello_msg_id, canale_pannello_id
+    pannello_msg_id = msg_inviato.id
+    canale_pannello_id = interaction.channel.id
+    if not aggiorna_pannello.is_running():
+        aggiorna_pannello.start()
     await interaction.response.send_message("Pannello inviato!", ephemeral=True)
 @bot.tree.command(name="sanzione", description="Dai una sanzione")
 @app_commands.describe(utente="Chi?", tipo="Tipo", motivo="Perché?")
@@ -241,6 +247,27 @@ async def revoca_multa(interaction: discord.Interaction, roblox: str):
         return
     tolto = multe_db[utente["name"]].pop()
     await interaction.response.send_message(f"✅ Multa revocata a {utente['name']}: {tolto}")
+
+
+pannello_msg_id = None
+canale_pannello_id = None
+
+@tasks.loop(minutes=1)
+async def aggiorna_pannello():
+    if pannello_msg_id is None or canale_pannello_id is None:
+        return
+    try:
+        canale = bot.get_channel(canale_pannello_id)
+        if canale is None:
+            return
+        msg = await canale.fetch_message(pannello_msg_id)
+        await msg.edit(embed=crea_pannello())
+    except:
+        pass
+
+@aggiorna_pannello.before_loop
+async def prima_di_partire():
+    await bot.wait_until_ready()
 
 bot.run(TOKEN)
 # fix foto
