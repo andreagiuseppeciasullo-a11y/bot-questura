@@ -16,6 +16,19 @@ cur = db.cursor()
 cur.execute("CREATE TABLE IF NOT EXISTS sanzioni (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, tipo TEXT, motivo TEXT, data TEXT)")
 cur.execute("CREATE TABLE IF NOT EXISTS servizio (user_id INTEGER PRIMARY KEY, inizio REAL, totale REAL DEFAULT 0)")
 db.commit()
+def crea_pannello():
+    cur.execute("SELECT user_id FROM servizio WHERE inizio IS NOT NULL")
+    righe = cur.fetchall()
+    if not righe:
+        testo = "Nessun agente in servizio"
+    else:
+        testo = "\n".join([f"🟢 <@{r[0]}>" for r in righe])
+    embed = discord.Embed(
+        title="📋 PANNELLO SERVIZIO QUESTURA",
+        description=f"**Agenti in servizio ({len(righe)}):**\n\n{testo}",
+        color=0x2ecc71
+    )
+    return embed
 class Pannello(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -27,6 +40,8 @@ class Pannello(discord.ui.View):
             await interaction.response.send_message("Sei già in servizio!", ephemeral=True); return
         cur.execute("INSERT INTO servizio (user_id, inizio, totale) VALUES (?,?,0) ON CONFLICT(user_id) DO UPDATE SET inizio=excluded.inizio", (interaction.user.id, time.time()))
         await interaction.response.send_message("✅ Entrato in servizio!", ephemeral=True)
+        db.commit()
+        await interaction.message.edit(embed=crea_pannello())
     @discord.ui.button(label="🔴 USCITA", style=discord.ButtonStyle.red, custom_id="uscita")
     async def uscita(self, interaction: discord.Interaction, button: discord.ui.Button):
         cur.execute("SELECT inizio, totale FROM servizio WHERE user_id=?", (interaction.user.id,))
@@ -44,6 +59,7 @@ class Pannello(discord.ui.View):
         ore = minuti_sessione / 60
         cur.execute("UPDATE servizio SET inizio=NULL, totale=? WHERE user_id=?", (r[1] + ore, interaction.user.id))
         db.commit()
+        await interaction.message.edit(embed=crea_pannello())
         
 @bot.event
 async def on_ready():
@@ -54,8 +70,7 @@ async def on_ready():
 async def pannello(interaction: discord.Interaction):
     cur.execute("DELETE FROM servizio")
     db.commit()
-    e = discord.Embed(title="📋 PANNELLO SERVIZIO QUESTURA", description="Timbra entrata e uscita.", color=0x0000ff)
-    await interaction.channel.send(embed=e, view=Pannello())
+    await interaction.channel.send(embed=crea_pannello(), view=Pannello())
     await interaction.response.send_message("Pannello inviato!", ephemeral=True)
 @bot.tree.command(name="sanzione", description="Dai una sanzione")
 @app_commands.describe(utente="Chi?", tipo="Tipo", motivo="Perché?")
