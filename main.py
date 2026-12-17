@@ -17,12 +17,22 @@ cur.execute("CREATE TABLE IF NOT EXISTS sanzioni (id INTEGER PRIMARY KEY AUTOINC
 cur.execute("CREATE TABLE IF NOT EXISTS servizio (user_id INTEGER PRIMARY KEY, inizio REAL, totale REAL DEFAULT 0)")
 db.commit()
 def crea_pannello():
-    cur.execute("SELECT user_id FROM servizio WHERE inizio IS NOT NULL")
+    cur.execute("SELECT user_id, inizio FROM servizio WHERE inizio IS NOT NULL")
     righe = cur.fetchall()
     if not righe:
         testo = "Nessun agente in servizio"
     else:
-        testo = "\n".join([f"🟢 <@{r[0]}>" for r in righe])
+        righe_testo = []
+        for uid, inizio in righe:
+            secondi = int(time.time() - inizio)
+            ore = secondi // 3600
+            minuti = (secondi % 3600) // 60
+            if ore > 0:
+                tempo = f"{ore}h {minuti}m"
+            else:
+                tempo = f"{minuti}m"
+            righe_testo.append(f"🟢 <@{uid}> - {tempo} in servizio")
+        testo = "\n".join(righe_testo)
     embed = discord.Embed(
         title="📋 PANNELLO SERVIZIO QUESTURA",
         description=f"**Agenti in servizio ({len(righe)}):**\n\n{testo}",
