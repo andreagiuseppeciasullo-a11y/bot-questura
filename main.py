@@ -144,7 +144,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
             cur.execute("INSERT OR REPLACE INTO sospensioni (user_id, fine) VALUES (?, ?)", (utente.id, (datetime.now() + timedelta(days=2)).strftime('%d/%m/%Y %H:%M')))
             db.commit()
     desc = f"👤 **Utente sanzionato:** {utente.mention}\n"
-    desc += f"⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n"
+    desc += f"⚠️ **Richiami attivi:** {totale} / 3\n"
     desc += f"📝 **Motivo:** {motivo}\n"
     desc += f"👮 **Agente:** {interaction.user.mention}\n"
     desc += f"⏳ **Scadenza:** 15 giorni"
