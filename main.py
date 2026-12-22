@@ -143,12 +143,13 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
             # SOSPENSIONE DURA 2 GIORNI
             cur.execute("INSERT OR REPLACE INTO sospensioni (user_id, fine) VALUES (?, ?)", (utente.id, (datetime.now() + timedelta(days=2)).strftime('%d/%m/%Y %H:%M')))
             db.commit()
-    e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=f"👤 **Utente sanzionato:** {utente.mention}\n⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n📝 **Motivo:** {motivo}\n👮 **Agente:** {interaction.user.mention}", color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
-    if sospeso:
-        e.add_field(name="⏳ Durata sospensione", value="2 giorni", inline=False)
-        e.add_field(name="🔄 Richiami dopo sospensione", value="0 - Azzerati", inline=False)
-    else:
-        e.add_field(name="⏳ Scadenza", value="Questo richiamo scade dopo 15 giorni", inline=False)
+    desc = f"👤 **Utente sanzionato:** {utente.mention}\n"
+desc += f"⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n"
+desc += f"📝 **Motivo:** {motivo}\n"
+desc += f"👮 **Agente:** {interaction.user.mention}\n"
+desc += f"⏳ **Scadenza:** 15 giorni"
+e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
+e.set_thumbnail(url=utente.display_avatar.url)
     # MANDA NEL CANALE REGISTRO CON IL BOTTONE
     await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
 @bot.tree.command(name="mie-sanzioni", description="Vedi sanzioni")
