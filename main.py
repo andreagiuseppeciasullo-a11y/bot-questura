@@ -115,7 +115,11 @@ class RevocaView(discord.ui.View):
         await interaction.response.send_message(f"✅ Revocata! Ora ha {nuovo_totale} / 3 richiami.", ephemeral=True)
         await interaction.message.edit(content=f"✅ **REVOCATA** - Ora: {nuovo_totale} / 3", view=None)
 
-@bot.tree.command(name="sanziona", description="Sanziona un utente con Richiamo Disciplinare, Sospensione o Ban")
+@bot.tree.command(name="sanziona", description="Sanziona un utente con Richiamo Disciplinare o Sospensione Diretta")
+@app_commands.describe(tipo="Scegli il tipo")
+@app_commands.choices(tipo=[
+    app_commands.Choice(name="Richiamo Disciplinare", value="Richiamo Disciplinare"),
+    app_commands.Choice(name="Sospensione Diretta", value="Sospensione Diretta")])
 async def sanziona(interaction: discord.Interaction, utente: discord.Member, tipo: str, motivo: str):
     if not interaction.user.guild_permissions.kick_members:
         await interaction.response.send_message("❌ Non hai il permesso di sanzionare.", ephemeral=True)
@@ -146,9 +150,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     else:
         e.add_field(name="⏳ Scadenza", value="Questo richiamo scade dopo 15 giorni", inline=False)
     # MANDA NEL CANALE REGISTRO CON IL BOTTONE
-    canale_registro = interaction.client.get_channel(REGISTRO_CHANNEL_ID)
-    await canale_registro.send(embed=e, view=RevocaView(utente.id))
-    await interaction.response.send_message("✅ Sanzione inviata in #registro-arresti-e-multe", ephemeral=True)
+    await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
 @bot.tree.command(name="mie-sanzioni", description="Vedi sanzioni")
 async def mie(interaction: discord.Interaction, utente: discord.Member):
     cur.execute("SELECT id, tipo, motivo, data FROM sanzioni WHERE user_id=?", (utente.id,)); rows = cur.fetchall()
