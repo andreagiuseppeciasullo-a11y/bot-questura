@@ -98,8 +98,8 @@ class RevocaView(discord.ui.View):
     @discord.ui.button(label="❌ REVOCA SANZIONE", style=discord.ButtonStyle.red)
     async def revoca(self, interaction: discord.Interaction, button: discord.ui.Button):
             if not interaction.user.guild_permissions.manage_messages:
-            await interaction.response.send_message("Non hai il permesso!", ephemeral=True)
-            return
+                await interaction.response.send_message("Non hai il permesso!", ephemeral=True)
+                return
         membro = interaction.guild.get_member(self.utente_id)
         ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
         # SE E' SOSPESO -> TOGLI SOSPENSIONE
