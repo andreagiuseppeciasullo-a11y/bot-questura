@@ -136,11 +136,12 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     db.commit()
     cur.execute("INSERT INTO sanzioni (user_id, tipo, motivo, data) VALUES (?, ?, ?, ?)", (utente.id, tipo, motivo, datetime.now().strftime('%d/%m/%Y %H:%M')))
     db.commit()
-    cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=?", (utente.id,))
+        cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=? AND tipo='Richiamo Disciplinare'", (utente.id,))
     totale = cur.fetchone()[0]
-    sospeso = False
-    ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
-        if totale >= 3 or tipo == "Depex Diretto":
+
+    db.commit()
+
+    if totale >= 3 or tipo == "Depex Diretto":
         if tipo != "Depex Diretto":
             if ruolo:
                 await utente.add_roles(ruolo)
