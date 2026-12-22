@@ -140,9 +140,10 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     totale = cur.fetchone()[0]
     sospeso = False
     ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
-    if totale >= 3 or tipo == "Depex Diretto":
-        if ruolo:
-            await utente.add_roles(ruolo)
+        if totale >= 3 or tipo == "Depex Diretto":
+        if tipo != "Depex Diretto":
+            if ruolo:
+                await utente.add_roles(ruolo)
             sospeso = True
             # AZZERA I RICHIAMI DOPO LA SOSPENSIONE
             cur.execute("DELETE FROM sanzioni WHERE user_id=?", (utente.id,))
