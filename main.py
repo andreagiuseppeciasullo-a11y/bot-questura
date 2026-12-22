@@ -151,7 +151,7 @@ desc += f"⏳ **Scadenza:** 15 giorni"
 e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
 e.set_thumbnail(url=utente.display_avatar.url)
     # MANDA NEL CANALE REGISTRO CON IL BOTTONE
-    await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
+await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
 @bot.tree.command(name="mie-sanzioni", description="Vedi sanzioni")
 async def mie(interaction: discord.Interaction, utente: discord.Member):
     cur.execute("SELECT id, tipo, motivo, data FROM sanzioni WHERE user_id=?", (utente.id,)); rows = cur.fetchall()
