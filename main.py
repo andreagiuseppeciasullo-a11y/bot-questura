@@ -144,14 +144,14 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
             cur.execute("INSERT OR REPLACE INTO sospensioni (user_id, fine) VALUES (?, ?)", (utente.id, (datetime.now() + timedelta(days=2)).strftime('%d/%m/%Y %H:%M')))
             db.commit()
     desc = f"👤 **Utente sanzionato:** {utente.mention}\n"
-desc += f"⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n"
-desc += f"📝 **Motivo:** {motivo}\n"
-desc += f"👮 **Agente:** {interaction.user.mention}\n"
-desc += f"⏳ **Scadenza:** 15 giorni"
-e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
-e.set_thumbnail(url=utente.display_avatar.url)
+    desc += f"⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n"
+    desc += f"📝 **Motivo:** {motivo}\n"
+    desc += f"👮 **Agente:** {interaction.user.mention}\n"
+    desc += f"⏳ **Scadenza:** 15 giorni"
+    e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
+    e.set_thumbnail(url=utente.display_avatar.url)
     # MANDA NEL CANALE REGISTRO CON IL BOTTONE
-await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
+    await interaction.response.send_message(embed=e, view=RevocaView(utente.id))
 @bot.tree.command(name="mie-sanzioni", description="Vedi sanzioni")
 async def mie(interaction: discord.Interaction, utente: discord.Member):
     cur.execute("SELECT id, tipo, motivo, data FROM sanzioni WHERE user_id=?", (utente.id,)); rows = cur.fetchall()
