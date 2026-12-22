@@ -105,7 +105,8 @@ class RevocaView(discord.ui.View):
             cur.execute("DELETE FROM sospensioni WHERE user_id=?", (self.utente_id,))
             for _ in range(2):
                 d = datetime.now().strftime('%d/%m/%Y %H:%M')
-                cur.execute("INSERT INTO sanzioni VALUES (?,?,?,?)", (self.utente_id, "Richiamo", "Ripristinato", d))
+                sql = "INSERT INTO sanzioni (user_id, tipo, motivo, data) VALUES (?,?,?,?)"
+                cur.execute(sql, (self.utente_id, "Richiamo", "Ripristinato", d))
             db.commit()
             await interaction.response.send_message("✅ Sospensione revocata!", ephemeral=True)
             await interaction.message.edit(content="✅ **SOSPENSIONE REVOCATA**", view=None)
