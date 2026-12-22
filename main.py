@@ -148,7 +148,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     desc += f"📝 **Motivo:** {motivo}\n"
     desc += f"👮 **Agente:** {interaction.user.mention}\n"
     desc += f"⏳ **Scadenza:** 15 giorni"
-        titolo = "⛔ Sospensione Automatica" if sospeso else f"📋 {tipo}"
+    titolo = "⛔ Sospensione Automatica" if sospeso else f"📋 {tipo}"
     e = discord.Embed(title=f"{titolo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
     e.set_thumbnail(url=utente.display_avatar.url)
     # MANDA NEL CANALE REGISTRO CON IL BOTTONE
