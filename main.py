@@ -155,12 +155,12 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
         desc += f"⚠️ **Richiami attivi:** {totale} / 3\n"
     desc += f"📝 **Motivo:** {motivo}\n"
     desc += f"👮 **Agente:** {interaction.user.mention}\n"
-if tipo == "Depex Diretto":
-    titolo = "⛔ Depex Diretto"
-elif sospeso:
-    titolo = "⛔ Sospensione Automatica"
-else:
-    titolo = f"📋 {tipo}"
+    if tipo == "Depex Diretto":
+        titolo = "⛔ Depex Diretto"
+    elif sospeso:
+        titolo = "⛔ Sospensione Automatica"
+    else:
+        titolo = f"📋 {tipo}"
     
     e = discord.Embed(title=f"{titolo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
     e.set_thumbnail(url=utente.display_avatar.url)
