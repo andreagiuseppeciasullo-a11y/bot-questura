@@ -315,6 +315,14 @@ async def aggiorna_pannello():
 @aggiorna_pannello.before_loop
 async def prima_di_partire():
     await bot.wait_until_ready()
-
+@bot.tree.command(name="pulisci", description="Pulisce le sanzioni di un utente")
+async def pulisci(interaction: discord.Interaction, utente: discord.Member):
+    if not interaction.user.guild_permissions.manage_messages:
+        await interaction.response.send_message("Non hai il permesso!", ephemeral=True)
+        return
+    cur.execute("DELETE FROM sanzioni WHERE user_id=?", (utente.id,))
+    cur.execute("DELETE FROM sospensioni WHERE user_id=?", (utente.id,))
+    db.commit()
+    await interaction.response.send_message(f"Pulito {utente.mention}, ora ha 0 sanzioni!", ephemeral=True)
 bot.run(TOKEN)
 # fix foto
