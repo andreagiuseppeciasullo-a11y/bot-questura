@@ -136,7 +136,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     db.commit()
     cur.execute("INSERT INTO sanzioni (user_id, tipo, motivo, data) VALUES (?, ?, ?, ?)", (utente.id, tipo, motivo, datetime.now().strftime('%d/%m/%Y %H:%M')))
     db.commit()
-        cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=? AND tipo='Richiamo Disciplinare'", (utente.id,))
+    cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=? AND tipo='Richiamo Disciplinare'", (utente.id,))
     totale = cur.fetchone()[0]
 
     db.commit()
