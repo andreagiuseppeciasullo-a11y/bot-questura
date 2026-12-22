@@ -8,6 +8,7 @@ import sqlite3, time
 from datetime import datetime
 TOKEN = os.getenv("TOKEN")
 ID_RUOLO_SOSPESO = 1572379523691847842
+REGISTRO_CHANNEL_ID = 1585036523642945718
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
@@ -15,6 +16,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 db = sqlite3.connect("questura.db")
 cur = db.cursor()
 cur.execute("CREATE TABLE IF NOT EXISTS sanzioni (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, tipo TEXT, motivo TEXT, data TEXT)")
+cur.execute("CREATE TABLE IF NOT EXISTS sospensioni (user_id INTEGER PRIMARY KEY, fine TEXT)")
 cur.execute("CREATE TABLE IF NOT EXISTS servizio (user_id INTEGER PRIMARY KEY, inizio REAL, totale REAL DEFAULT 0)")
 db.commit()
 def crea_pannello():
@@ -88,31 +90,65 @@ async def pannello(interaction: discord.Interaction):
     if not aggiorna_pannello.is_running():
         aggiorna_pannello.start()
     await interaction.response.send_message("Pannello inviato!", ephemeral=True)
-@bot.tree.command(name="sanzione", description="Dai una sanzione")
-@app_commands.describe(utente="Chi?", tipo="Tipo", motivo="Perché?")
-@app_commands.choices(tipo=[app_commands.Choice(name="Richiamo Disciplinare", value="Richiamo"), app_commands.Choice(name="Sospensione Diretta", value="Sospensione Diretta")])
-async def sanzione(interaction: discord.Interaction, utente: discord.Member, tipo: str, motivo: str):
-    cur.execute("INSERT INTO sanzioni (user_id, tipo, motivo, data) VALUES (?, ?, ?, ?)", (utente.id, tipo, motivo, datetime.now().strftime("%d/%m %H:%M"))); db.commit()
-    cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=?", (utente.id,)); totale = cur.fetchone()[0]
-    ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
+class RevocaView(discord.ui.View):
+    def __init__(self, utente_id):
+        super().__init__(timeout=None)
+        self.utente_id = utente_id
+
+    @discord.ui.button(label="❌ REVOCA SANZIONE", style=discord.ButtonStyle.red)
+    async def revoca(self, interaction: discord.Interaction, button: discord.ui.Button):
+        membro = interaction.guild.get_member(self.utente_id)
+        ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
+        # SE E' SOSPESO -> TOGLI SOSPENSIONE
+        if membro and ruolo and ruolo in membro.roles:
+            await membro.remove_roles(ruolo)
+            cur.execute("DELETE FROM sospensioni WHERE user_id=?", (self.utente_id,))
+            db.commit()
+            await interaction.response.send_message("✅ Sospensione revocata!", ephemeral=True)
+            await interaction.message.edit(content="✅ **SOSPENSIONE REVOCATA**", view=None)
+            return
+        # SE E' UN RICHIAMO -> CANCELLA L'ULTIMO
+        cur.execute("DELETE FROM sanzioni WHERE rowid = (SELECT MAX(rowid) FROM sanzioni WHERE user_id=?)", (self.utente_id,))
+        db.commit()
+        cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=?", (self.utente_id,))
+        nuovo_totale = cur.fetchone()[0]
+        await interaction.response.send_message(f"✅ Revocata! Ora ha {nuovo_totale} / 3 richiami.", ephemeral=True)
+        await interaction.message.edit(content=f"✅ **REVOCATA** - Ora: {nuovo_totale} / 3", view=None)
+
+@bot.tree.command(name="sanziona", description="Sanziona un utente con Richiamo Disciplinare, Sospensione o Ban")
+async def sanziona(interaction: discord.Interaction, utente: discord.Member, tipo: str, motivo: str):
+    if not interaction.user.guild_permissions.kick_members:
+        await interaction.response.send_message("❌ Non hai il permesso di sanzionare.", ephemeral=True)
+        return
+    # PULISCI I RICHIAMI VECCHI DI PIU' DI 15 GIORNI
+    cur.execute("DELETE FROM sanzioni WHERE user_id=? AND data < ?", (utente.id, (datetime.now() - timedelta(days=15)).strftime('%d/%m/%Y %H:%M')))
+    db.commit()
+    cur.execute("INSERT INTO sanzioni (user_id, tipo, motivo, data) VALUES (?, ?, ?, ?)", (utente.id, tipo, motivo, datetime.now().strftime('%d/%m/%Y %H:%M')))
+    db.commit()
+    cur.execute("SELECT COUNT(*) FROM sanzioni WHERE user_id=?", (utente.id,))
+    totale = cur.fetchone()[0]
     sospeso = False
+    ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
     if totale >= 3 or tipo == "Sospensione Diretta":
         if ruolo:
-            await utente.add_roles(ruolo); sospeso = True
-    colore = 0xFF0000 if sospeso else 0xFFA500
-    e = discord.Embed(title="⚠️ SANZIONE DISCIPLINARE", description=f"È stata emessa una sanzione nei confronti di {utente.mention}", color=colore)
-    e.add_field(name="👤 Agente Sanzionato", value=f"{utente.mention}\n`{utente.name}`", inline=True)
-    e.add_field(name="📋 Tipo", value=tipo, inline=True)
-    e.add_field(name="📝 Motivo", value=motivo, inline=False)
-    e.add_field(name="📊 Totale Sanzioni", value=f"{totale}/3", inline=True)
-    e.add_field(name="👮‍♂️ Sanzionato da", value=interaction.user.mention, inline=True)
+            await utente.add_roles(ruolo)
+            sospeso = True
+            # AZZERA I RICHIAMI DOPO LA SOSPENSIONE
+            cur.execute("DELETE FROM sanzioni WHERE user_id=?", (utente.id,))
+            db.commit()
+            # SOSPENSIONE DURA 2 GIORNI
+            cur.execute("INSERT OR REPLACE INTO sospensioni (user_id, fine) VALUES (?, ?)", (utente.id, (datetime.now() + timedelta(days=2)).strftime('%d/%m/%Y %H:%M')))
+            db.commit()
+    e = discord.Embed(title=f"📋 {tipo} - {utente.display_name}", description=f"👤 **Utente sanzionato:** {utente.mention}\n⚠️ **Richiami attivi:** {0 if sospeso else totale} / 3\n📝 **Motivo:** {motivo}\n👮 **Agente:** {interaction.user.mention}", color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
     if sospeso:
-        e.add_field(name="🚫 STATO", value="**SOSPESO 2 GIORNI**\nRuolo Sospeso assegnato", inline=False)
+        e.add_field(name="⏳ Durata sospensione", value="2 giorni", inline=False)
+        e.add_field(name="🔄 Richiami dopo sospensione", value="0 - Azzerati", inline=False)
     else:
-        e.add_field(name="✅ STATO", value="Agente ancora in servizio", inline=False)
-    e.set_thumbnail(url=utente.display_avatar.url)
-    e.set_footer(text=f"Questura CARP • {datetime.now().strftime('%d/%m/%Y %H:%M')}")
-    await interaction.response.send_message(embed=e)
+        e.add_field(name="⏳ Scadenza", value="Questo richiamo scade dopo 15 giorni", inline=False)
+    # MANDA NEL CANALE REGISTRO CON IL BOTTONE
+    canale_registro = interaction.client.get_channel(REGISTRO_CHANNEL_ID)
+    await canale_registro.send(embed=e, view=RevocaView(utente.id))
+    await interaction.response.send_message("✅ Sanzione inviata in #registro-arresti-e-multe", ephemeral=True)
 @bot.tree.command(name="mie-sanzioni", description="Vedi sanzioni")
 async def mie(interaction: discord.Interaction, utente: discord.Member):
     cur.execute("SELECT id, tipo, motivo, data FROM sanzioni WHERE user_id=?", (utente.id,)); rows = cur.fetchall()
