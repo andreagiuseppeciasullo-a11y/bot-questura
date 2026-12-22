@@ -5,7 +5,7 @@ from discord.ext import commands
 import requests
 from discord import app_commands
 import sqlite3, time
-from datetime import datetime
+from datetime import datetime, timedelta
 TOKEN = os.getenv("TOKEN")
 ID_RUOLO_SOSPESO = 1572379523691847842
 REGISTRO_CHANNEL_ID = 1585036523642945718
