@@ -122,11 +122,11 @@ class RevocaView(discord.ui.View):
         await interaction.response.send_message(f"✅ Revocata! Ora ha {nuovo_totale} / 3 richiami.", ephemeral=True)
         await interaction.message.edit(content=f"✅ **REVOCATA** - Ora: {nuovo_totale} / 3", view=None)
 
-@bot.tree.command(name="sanziona", description="Sanziona un utente con Richiamo Disciplinare o Sospensione Diretta")
+@bot.tree.command(name="sanziona", description="Sanziona un utente con Richiamo Disciplinare o Depex Diretto")
 @app_commands.describe(tipo="Scegli il tipo")
 @app_commands.choices(tipo=[
     app_commands.Choice(name="Richiamo Disciplinare", value="Richiamo Disciplinare"),
-    app_commands.Choice(name="Sospensione Diretta", value="Sospensione Diretta")])
+    app_commands.Choice(name="Depex Diretto", value="Depex Diretto")])
 async def sanziona(interaction: discord.Interaction, utente: discord.Member, tipo: str, motivo: str):
     if not interaction.user.guild_permissions.kick_members:
         await interaction.response.send_message("❌ Non hai il permesso di sanzionare.", ephemeral=True)
@@ -140,7 +140,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     totale = cur.fetchone()[0]
     sospeso = False
     ruolo = interaction.guild.get_role(ID_RUOLO_SOSPESO)
-    if totale >= 3 or tipo == "Sospensione Diretta":
+    if totale >= 3 or tipo == "Depex Diretto":
         if ruolo:
             await utente.add_roles(ruolo)
             sospeso = True
@@ -151,10 +151,16 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
             cur.execute("INSERT OR REPLACE INTO sospensioni (user_id, fine) VALUES (?, ?)", (utente.id, (datetime.now() + timedelta(days=2)).strftime('%d/%m/%Y %H:%M')))
             db.commit()
     desc = f"👤 **Utente sanzionato:** {utente.mention}\n"
+    if tipo != "Depex Diretto":
     desc += f"⚠️ **Richiami attivi:** {totale} / 3\n"
     desc += f"📝 **Motivo:** {motivo}\n"
     desc += f"👮 **Agente:** {interaction.user.mention}\n"
-    desc += f"⏳ **Scadenza:** 15 giorni"
+    if tipo == "Depex Diretto":
+    titolo = "⛔ Depex Diretto"
+elif sospeso:
+    titolo = "⛔ Sospensione Automatica"
+else:
+    titolo = f"📋 {tipo}"
     titolo = "⛔ Sospensione Automatica" if sospeso else f"📋 {tipo}"
     e = discord.Embed(title=f"{titolo} - {utente.display_name}", description=desc, color=discord.Color.red() if tipo != "Richiamo Disciplinare" else discord.Color.orange())
     e.set_thumbnail(url=utente.display_avatar.url)
