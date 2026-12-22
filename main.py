@@ -140,7 +140,7 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     totale = cur.fetchone()[0]
 
     db.commit()
-
+    sospeso = False
     if totale >= 3 or tipo == "Depex Diretto":
         if tipo != "Depex Diretto":
             if ruolo:
