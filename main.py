@@ -233,7 +233,9 @@ class ModuloArresto(discord.ui.Modal, title="🚨 NUOVO ARRESTO"):
         thumb_url = r_thumb.json()["data"][0]["imageUrl"]
         embed.set_thumbnail(url=thumb_url)
         
-            
+        canale = bot.get_channel(REGISTRO_CHANNEL_ID)
+        if canale:
+            await canale.send(embed=embed)   
         await interaction.response.send_message(embed=embed)
 
 class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
@@ -257,7 +259,9 @@ class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
         thumb_url = r_thumb.json()["data"][0]["imageUrl"]
         embed.set_thumbnail(url=thumb_url)
         
-            
+        canale = bot.get_channel(REGISTRO_CHANNEL_ID)
+        if canale:
+            await canale.send(embed=embed)  
         await interaction.response.send_message(embed=embed)
 
 class PannelloArrestiView(discord.ui.View):
