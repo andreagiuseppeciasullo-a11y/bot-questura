@@ -236,7 +236,7 @@ class ModuloArresto(discord.ui.Modal, title="🚨 NUOVO ARRESTO"):
         canale = bot.get_channel(REGISTRO_CHANNEL_ID)
         if canale:
             await canale.send(embed=embed)   
-        await interaction.response.send_message(embed=embed)
+        await interaction.response.send_message("✅ Arresto registrato nel registro!", ephemeral=True)
 
 class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
     roblox = discord.ui.TextInput(label="Nome Roblox", placeholder="Es: Marco123")
@@ -262,7 +262,7 @@ class ModuloMulta(discord.ui.Modal, title="💸 NUOVA MULTA"):
         canale = bot.get_channel(REGISTRO_CHANNEL_ID)
         if canale:
             await canale.send(embed=embed)  
-        await interaction.response.send_message(embed=embed)
+        await interaction.response.send_message("✅ Arresto registrato nel registro!", ephemeral=True)
 
 class PannelloArrestiView(discord.ui.View):
     def __init__(self):
