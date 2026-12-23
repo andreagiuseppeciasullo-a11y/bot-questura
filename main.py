@@ -143,12 +143,13 @@ async def sanziona(interaction: discord.Interaction, utente: discord.Member, tip
     sospeso = False
     if totale >= 3 or tipo == "Depex Diretto":
         if tipo != "Depex Diretto":
-        if ruolo:
-            try:
-                await utente.add_roles(ruolo)
-            except Exception as e:
-                print(f"ERRORE RUOLO: {e}")
-        sospeso = True
+            ruolo = discord.utils.get(interaction.guild.roles, name="Sospeso")
+            if ruolo:
+                try:
+                    await utente.add_roles(ruolo)
+                except Exception as e:
+                    print(f"ERRORE RUOLO: {e}")
+            sospeso = True
             # AZZERA I RICHIAMI DOPO LA SOSPENSIONE
             cur.execute("DELETE FROM sanzioni WHERE user_id=?", (utente.id,))
             db.commit()
